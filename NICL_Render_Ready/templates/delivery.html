@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Delivery - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Delivery</h2>
+  <p class="lead">Confirmed orders wait here. The CEO gives the go-ahead. Only the CEO or Admin can set or change the delivery date and time. The delivery person attaches the signed Delivery Note (DN) and marks the order delivered.</p>
+  <div class="scroll"><table class="wideTable">
+    <tr><th>S/N</th><th>Customer</th><th>Contact person</th><th>Deliver to</th><th>Items</th><th>Amount incl. VAT</th><th>Documents</th><th>Delivery time</th><th>Action</th></tr>
+    {% for r in queue %}<tr>
+      <td>{{ loop.index }}</td><td>{{ r.customer }}</td><td>{{ r.contact_person }}<br>{{ r.contact_phone or r.cust_phone }}<br>{{ r.contact_email or r.cust_email }}</td>
+      <td>{{ r.delivery_place or '' }}</td>
+      <td>{% for i in r.lines if i.approved_qty %}<div class="item-line">{% if i.photo %}<img class="product-thumb tiny" src="{{ url_for('files', name=i.photo) }}" alt="">{% endif %}{{ i.product_name }} x {{ i.approved_qty }}</div>{% endfor %}</td>
+      <td>{{ r.t.total|money }}</td>
+      <td>{% if r.order_doc %}<a href="{{ url_for('files', name=r.order_doc) }}">Order</a><br>{% endif %}
+          <a href="{{ url_for('invoice', order_id=r.id) }}">Invoice</a>{% if r.invoice_doc %} (<a href="{{ url_for('files', name=r.invoice_doc) }}">copy</a>){% endif %}<br>
+          <a href="{{ url_for('delivery_note', order_id=r.id) }}">Delivery note</a>{% if r.delivery_note_doc %} (<a href="{{ url_for('files', name=r.delivery_note_doc) }}">signed copy</a>){% endif %}
+          {% if r.efd_doc %}<br><a href="{{ url_for('files', name=r.efd_doc) }}">EFD</a>{% endif %}</td>
+      <td>{% if r.planned_delivery %}{{ r.planned_delivery|replace('T', ' ') }}{% else %}Not set{% endif %}
+        {% if session.role in ('admin', 'ceo') %}
+          <form class="inline" method="post" action="{{ url_for('schedule', order_id=r.id) }}">{{ csrf() }}
+            <label>Delivery date &amp; time <input type="datetime-local" name="planned" value="{{ r.planned_delivery or '' }}" required></label><button class="btn small">Save time</button></form>
+        {% endif %}</td>
+      <td>
+        {% if not r.ceo_goahead %}
+          {% if session.role == 'ceo' %}<form class="inline" method="post" action="{{ url_for('goahead', order_id=r.id) }}">{{ csrf() }}<button class="btn small">Give go-ahead</button></form>
+          {% else %}Waiting for CEO go-ahead{% endif %}
+        {% else %}
+          <strong>Ready for delivery</strong>
+          {% if session.role == 'delivery' %}
+            <form class="inline" method="post" enctype="multipart/form-data" action="{{ url_for('attach_documents', order_id=r.id) }}">{{ csrf() }}
+              <label class="file">Signed Delivery Note (DN) <input type="file" name="delivery_note_doc" required></label><button class="btn small">Attach signed DN</button></form>
+            {% if r.delivery_note_doc %}
+              <form class="inline" method="post" action="{{ url_for('delivered', order_id=r.id) }}">{{ csrf() }}<button class="btn small">Mark delivered</button></form>
+            {% else %}<p>Attach the signed DN before marking delivered.</p>{% endif %}
+          {% elif r.delivery_note_doc %}<p>Signed DN attached.</p>{% else %}<p>Waiting for signed DN.</p>{% endif %}
+        {% endif %}
+      </td></tr>
+    {% else %}<tr><td colspan="9">No orders waiting for delivery.</td></tr>{% endfor %}
+  </table></div>
+  <h3 class="sub">Delivered orders (stored)</h3>
+  <div class="scroll"><table>
+    <tr><th>S/N</th><th>Customer</th><th>Order no</th><th>Items</th><th>Amount incl. VAT</th><th>Delivered at</th><th>Signed note</th></tr>
+    {% for r in done %}<tr><td>{{ loop.index }}</td><td>{{ r.customer }}</td><td><a href="{{ url_for('order_detail', order_id=r.id) }}">{{ r.order_no }}</a></td><td>{{ r.goods }}</td><td>{{ r.t.total|money }}</td><td>{{ r.delivered_at }}</td>
+      <td>{% if r.delivery_note_doc %}<a href="{{ url_for('files', name=r.delivery_note_doc) }}">Open</a>{% else %}Not attached{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7">Nothing delivered yet.</td></tr>{% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

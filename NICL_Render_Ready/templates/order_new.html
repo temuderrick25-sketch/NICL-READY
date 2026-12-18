@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}New order - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>New order</h2>
+  <form method="post" enctype="multipart/form-data" class="wide">
+    {{ csrf() }}
+    <label>Customer
+      <select name="customer_id" id="customer-select" required>
+        <option value="">Choose a customer</option>
+        {% for c in customers %}<option value="{{ c['id'] }}" data-person="{{ c['contact_person'] or '' }}" data-phone="{{ c['contact_phone'] or '' }}" data-email="{{ c['contact_email'] or '' }}" data-place="{{ c['address'] or c['location'] or '' }}" data-days="{{ c['credit_days'] }}" {% if f.get('customer_id') == c['id']|string %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}
+      </select></label>
+    <p class="note">The customer's details fill in by themselves from the customer database. A box marked in yellow is missing there, so please type it.</p>
+    <label>Order number <input type="text" name="order_no" value="{{ f.get('order_no', '') }}" required></label>
+    <label>Date of order release <input type="date" name="release_date" value="{{ f.get('release_date', '') }}" required></label>
+    <label>Date expected to be delivered <input type="date" name="expected_date" value="{{ f.get('expected_date', '') }}" required></label>
+    <label>Contact person <input type="text" id="contact-person" name="contact_person" value="{{ f.get('contact_person', '') }}"><small class="hint"></small></label>
+    <label>Customer phone or WhatsApp <input type="text" id="customer-phone" name="contact_phone" value="{{ f.get('contact_phone', '') }}"><small class="hint"></small></label>
+    <label>Customer email <input type="email" id="customer-email" name="contact_email" value="{{ f.get('contact_email', '') }}"><small class="hint"></small></label>
+    <label>Delivery location <input type="text" id="delivery-place" name="delivery_place" value="{{ f.get('delivery_place', '') }}"><small class="hint"></small></label>
+    <label class="check"><input type="checkbox" name="save_to_customer" value="1" checked> Save a missing email or address to the customer database for next time</label>
+    <label>Attach order document <input type="file" name="order_doc"></label>
+
+    <div class="items">
+      <h3>Products wanted</h3>
+      <div id="o-items">
+        {% for pid_text, qty_text in (rows_in or [('', '')]) %}
+        <div class="order-row">
+          <img class="row-photo" alt="" hidden>
+          <div class="row-main">
+            <select name="product_id" aria-label="Product">
+              <option value="">Choose a product</option>
+              {% for p in products %}<option value="{{ p['id'] }}" data-price="{{ p['selling_price'] }}" data-stock="{{ p['qty'] }}" data-unit="{{ p['unit'] }}" data-photo="{{ url_for('files', name=p['photo']) if p['photo'] else '' }}" {% if pid_text == p['id']|string %}selected{% endif %}>{{ p['name'] }}</option>{% endfor %}
+            </select>
+            <small class="row-info"></small>
+          </div>
+          <input type="number" name="qty" min="1" placeholder="Qty" aria-label="Quantity" value="{{ qty_text }}">
+          <label class="order-price-label">Unit price (TSHS)
+            <input type="number" name="unit_price" min="0" step="0.01" placeholder="Price" aria-label="Unit price" value="{% if pid_text %}{% for p in products %}{% if p['id']|string == pid_text %}{{ '%.2f' % (p['selling_price'] / 100) }}{% endif %}{% endfor %}{% endif %}">
+          </label>
+          <span class="row-amount" aria-label="Amount">0.00</span>
+          <button type="button" class="remove-item" aria-label="Remove product" hidden>&times;</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn ghost-dark" id="add-item">+ Add another product</button>
+      <div class="scroll"><table class="totals">
+        <tr class="sum"><td>Sum</td><td id="sum">0.00</td></tr>
+        <tr class="sum"><td>VAT (18%)</td><td id="vat">0.00</td></tr>
+        <tr class="sum total"><td>Total price</td><td id="total">0.00</td></tr>
+      </table></div>
+    </div>
+
+    <label>Payment terms and conditions <textarea id="payment-terms" name="payment_terms" required>{{ f.get('payment_terms', '') }}</textarea></label>
+    <button class="btn" type="submit">Save order</button>
+  </form>
+</div></section>
+<script>
+// Product rows work like the quote form: choose a product, type a quantity, add as many rows as you need.
+// The amounts shown here are live; the server calculates the official figures again when you save.
+(function () {
+  var box = document.getElementById("o-items"), add = document.getElementById("add-item");
+  function fmt(c) { return (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function refreshRow(row) {
+    var sel = row.querySelector("select"), opt = sel.options[sel.selectedIndex], qtyBox = row.querySelector("input[name=qty]");
+    var priceBox = row.querySelector("input[name=unit_price]");
+    var photo = row.querySelector(".row-photo"), info = row.querySelector(".row-info");
+    if (opt && opt.value && !priceBox.dataset.touched) priceBox.value = (parseInt(opt.dataset.price) / 100).toFixed(2);
+    var price = Math.round((parseFloat(priceBox.value) || 0) * 100), qty = Math.max(parseInt(qtyBox.value) || 0, 0);
+    if (opt && opt.value) {
+      var over = qty > parseInt(opt.dataset.stock);
+      info.textContent = "In stock: " + opt.dataset.stock + " " + opt.dataset.unit + "  |  Unit price: " + fmt(price) + (over ? "  |  More than in stock: the stock manager can supply it in part" : "");
+      info.classList.toggle("over", over);
+    } else { info.textContent = ""; info.classList.remove("over"); }
+    if (opt && opt.dataset.photo) { photo.src = opt.dataset.photo; photo.hidden = false; } else { photo.hidden = true; photo.removeAttribute("src"); }
+    row.querySelector(".row-amount").textContent = fmt(qty * price);
+    return qty * price;
+  }
+  function recalc() {
+    var sum = 0, rows = box.querySelectorAll(".order-row");
+    rows.forEach(function (r) { sum += refreshRow(r); r.querySelector(".remove-item").hidden = rows.length === 1; });
+    var vat = Math.floor((sum * 18 + 50) / 100);
+    document.getElementById("sum").textContent = fmt(sum);
+    document.getElementById("vat").textContent = fmt(vat);
+    document.getElementById("total").textContent = fmt(sum + vat);
+  }
+  box.addEventListener("input", function (e) { if (e.target.name === "unit_price") e.target.dataset.touched = "1"; recalc(); });
+  box.addEventListener("change", function (e) {
+    if (e.target.name === "product_id") {
+      var priceBox = e.target.closest(".order-row").querySelector("input[name=unit_price]");
+      priceBox.value = e.target.options[e.target.selectedIndex].dataset.price ? (parseInt(e.target.options[e.target.selectedIndex].dataset.price) / 100).toFixed(2) : "";
+      delete priceBox.dataset.touched;
+    }
+    recalc();
+  });
+  add.addEventListener("click", function () {
+    var row = box.querySelector(".order-row").cloneNode(true);
+    row.querySelector("select").selectedIndex = 0;
+    row.querySelector("input[name=qty]").value = "";
+    row.querySelector("input[name=unit_price]").value = "";
+    delete row.querySelector("input[name=unit_price]").dataset.touched;
+    box.appendChild(row); recalc(); row.querySelector("select").focus();
+  });
+  box.addEventListener("click", function (e) {
+    if (e.target.classList.contains("remove-item")) { e.target.closest(".order-row").remove(); recalc(); }
+  });
+  recalc();
+})();
+
+// Customer details fill in from the customer database. Empty ones are marked so the administrator types them.
+var select = document.getElementById("customer-select"), lastTerms = "";
+var AUTO = [["contact-person", "person"], ["customer-phone", "phone"], ["customer-email", "email"], ["delivery-place", "place"]];
+function fillCustomer(overwrite) {
+  var opt = select.options[select.selectedIndex], chosen = opt && opt.value;
+  AUTO.forEach(function (a) {
+    var input = document.getElementById(a[0]), hint = input.nextElementSibling;
+    var value = chosen ? (opt.dataset[a[1]] || "") : "";
+    if (overwrite || !input.value) input.value = value;
+    input.classList.toggle("missing", !!chosen && !input.value);
+    hint.textContent = !chosen ? "" : (value ? "Filled from the customer database. You can change it." : "Not in the customer database. Please type it.");
+  });
+  var terms = document.getElementById("payment-terms");
+  if (chosen && overwrite && (!terms.value || terms.value === lastTerms)) {
+    lastTerms = "Payment within " + opt.dataset.days + " days after the invoice date.";
+    terms.value = lastTerms;
+  }
+}
+select.addEventListener("change", function () { fillCustomer(true); });
+AUTO.forEach(function (a) { document.getElementById(a[0]).addEventListener("input", function () { this.classList.toggle("missing", !this.value && !!select.value); }); });
+fillCustomer(false);
+</script>
+{% endblock %}

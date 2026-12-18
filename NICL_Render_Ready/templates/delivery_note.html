@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Delivery Note {{ order.delivery_note_no }}{% endblock %}
+{% block content %}
+<section><div class="wrap dn-paper">
+  <div class="dn-head"><div class="dn-brand"><img src="{{ url_for('static', filename='img/nicl-logo.jpeg') }}" alt="NICL logo"><div><h2>NKONYA INVESTMENT CO. LTD</h2><b>“Supplier of Personal Protective Equipments”</b></div></div>
+    <div class="dn-company">P.O. Box 60689, TEL: +255 715 767 675, +255 755 754 767 675<br>Dar es Salaam - Tanzania. Email: info@nkonya.co.tz | Website: www.nkonya.co.tz</div>
+    <div class="dn-tax"><span>TIN No. 129 - 774 - 495</span><span>VRN No. 40 - 025268 - A</span><span>Date: {{ order.invoice_date or '' }}</span><span>No: {{ order.delivery_note_no }}</span></div>
+  </div>
+  <div class="dn-recipient"><div class="dn-address"><b>TO:</b><p>{{ order.customer }}</p><p>{{ order.address or '' }}</p><p>{{ order.location }}</p><p>{{ order.delivery_place or '' }}</p></div><div class="dn-title"><h1>DELIVERY NOTE</h1><p>PO# {{ order.lpo_no or '' }}</p><p>DN# {{ order.delivery_note_no }}</p></div></div>
+  {% if order.parent_no %}<p class="dn-extra">Additional goods for order {{ order.parent_no }}.</p>{% endif %}
+  <table class="dn-items"><thead><tr><th>S/N</th><th>Qty</th><th>Unit</th><th>Description of item</th></tr></thead><tbody>
+    {% for i in items %}<tr><td>{{ loop.index }}</td><td>{{ i.approved_qty }}</td><td>{{ i.unit or 'PCS' }}</td><td>{{ i.product_name }}</td></tr>{% endfor %}
+    {% for n in range(15 - (items|length)) %}<tr><td>{{ items|length + loop.index }}</td><td></td><td></td><td></td></tr>{% endfor %}
+  </tbody></table>
+  <div class="dn-received">Received the above mentioned goods in good conditions.</div>
+  <div class="dn-sign"><span>Received By: __________________________</span><span>Signature: __________________</span><span>Date: ______________</span></div>
+  <p class="noprint"><button class="btn" onclick="window.print()">Print</button></p>
+</div></section>
+{% endblock %}

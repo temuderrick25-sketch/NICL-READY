@@ -1,0 +1,27 @@
+NICL Flask app - Render deployment notes
+
+Build command:
+pip install -r requirements.txt
+
+Start command:
+gunicorn app:app
+
+Render settings:
+- Runtime: Python 3
+- Root Directory: leave blank if the contents of this folder are at the GitHub repository root.
+- Add environment variable NICL_SECRET with a long random secret value.
+
+IMPORTANT DATA WARNING:
+This application currently stores its database in nicl.db (SQLite) and uploaded files in uploads/.
+Render Free web services have ephemeral filesystems. Database changes and uploaded files can be lost
+when the service restarts, redeploys, or spins down. Use this deployment for a demo/test only.
+Do not enter real customer or business records until persistent storage/database changes are made.
+
+SECURITY:
+The app creates starter accounts only when the database is first initialized:
+admin / ChangeMe-admin1
+stock / ChangeMe-stock1
+ceo / ChangeMe-ceo1
+delivery / ChangeMe-deliv1
+Change these credentials immediately before using the app. Do not share the deployed URL with
+sensitive records while the starter credentials remain active.

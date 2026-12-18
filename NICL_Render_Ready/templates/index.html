@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card %}
+{% block nav %}<a href="{{ url_for('products') }}">Products</a><a href="#about">About us</a><a href="#customers">Customers</a><a href="#quote">Get a quote</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
+{% endblock %}
+{% block content %}
+<div class="hero" id="top">
+  <div class="hero-slides" aria-hidden="true">
+    {% for img, pos in [('hero-industry', '40% 40%'), ('hero-laboratory', '72% 40%'), ('hero-greenhouse', '50% 30%'), ('hero-farm', '65% 45%'), ('hero-beverage', '65% 40%')] %}
+    <img class="slide{% if loop.first %} on{% endif %}" src="{{ url_for('static', filename='img/' ~ img ~ '.webp') }}" alt="" style="object-position: {{ pos }}"{% if not loop.first %} loading="lazy"{% endif %}>
+    {% endfor %}
+  </div>
+  <div class="wrap">
+    <div>
+      <h1>Every item counted. Every order on time.</h1>
+      <p>Welcome to Nkonya Investment Co. Ltd (NICL). We supply personal protective equipment and essential products for businesses in industry, agriculture, food and beverage, healthcare and other working environments. Our focus is dependable supply, quality products and responsive service. Tell us what your team needs and we will help you find the right solution.</p>
+      <a class="btn" href="#quote">Request a quote</a>
+      <a class="btn ghost" href="{{ url_for('products') }}">See our products</a>
+    </div>
+  </div>
+  <button type="button" class="hero-pause" id="hero-pause" aria-label="Pause background slideshow" title="Pause background slideshow">
+    <svg class="icon-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+    <svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg>
+  </button>
+</div>
+
+<!-- ===== PRODUCTS ===== -->
+<section id="products">
+  <div class="wrap">
+    <h2>Our products</h2>
+    <p class="lead">Explore the products and solutions we provide to support businesses, workplaces and communities.</p>
+    <div class="chips home-chips">{% for t in tops %}<a href="{{ url_for('products', slug=t.slug) }}">{{ t.name }} <span>{{ t.count }}</span></a>{% endfor %}</div>
+    <div class="pgrid">{% for p in featured %}{{ product_card(p) }}{% endfor %}</div>
+    <p class="more"><a class="btn" href="{{ url_for('products') }}">View all {{ total }} products</a></p>
+  </div>
+</section>
+
+<!-- ===== ABOUT ===== -->
+<section id="about" class="alt">
+  <div class="wrap">
+    <h2>About us</h2>
+    <p class="lead">Welcome to Nkonya Investment Co. Ltd (NICL). We supply quality products and practical solutions to customers across a range of sectors, helping workplaces operate safely, efficiently and confidently. Our team is committed to responsive service, dependable supply and building lasting relationships with the businesses and communities we serve. Browse our products or contact us to discuss your requirements.</p>
+  </div>
+</section>
+
+<!-- ===== CUSTOMERS AND PARTNERS ===== -->
+<section id="customers" class="customer-section">
+  <div class="wrap">
+    <h2>Customers &amp; partners</h2>
+    <p class="lead">Proud to support organisations across Tanzania and a range of industries.</p>
+  </div>
+  <div class="customer-marquee" aria-label="Selected NICL customers and partners">
+    <div class="customer-track">
+      <div class="customer-group">
+        {% set customers = [
+          ('Geita Gold Mine Limited (GGML)', 'GGML', ''),
+          ('Petra Diamonds', 'PETRA', ''),
+          ('SGA Security Tanzania Ltd', 'SGA', ''),
+          ('Serengeti Breweries', 'SERENGETI', 'https://www.musicinafrica.net/sites/default/files/images/music_professional_profile/201503/serengetibrewriesltdedit.jpg'),
+          ('Nyanza Bottling Co. Ltd', 'NYANZA', 'https://static.wixstatic.com/media/bfaf76_fc4187a43c4b439e8b5c4ea76bd18779~mv2.jpg'),
+          ('Alliance One', 'ALLIANCE ONE', ''),
+          ('Tanzania Petroleum Development Corporation', 'TPDC', 'https://idtc.co.id/assets/img/TPDC.webp'),
+          ('Coca-Cola Kwanza Ltd', 'COCA-COLA', ''),
+          ('Gulf Concrete Co. Ltd', 'GULF CONCRETE', ''),
+          ('Dosh Group of Companies', 'DOSH GROUP', ''),
+          ('Tanga Cement', 'TANGA CEMENT', ''),
+          ('Mihan Gas Co. Ltd', 'MIHAN GAS', ''),
+          ('Medical Stores Department (MSD)', 'MSD', ''),
+          ('Alliance One Tobacco Tanzania Ltd', 'ALLIANCE ONE TOBACCO', ''),
+          ('Barrick Gold (through Swala Solutions Limited)', 'BARRICK', ''),
+          ('Shanta Mining Co. Ltd', 'SHANTA MINING', ''),
+          ('Buckreef Gold Mine', 'BUCKREEF GOLD', ''),
+          ('Tanzania Breweries Ltd', 'TBL', ''),
+          ('SGS Superintendant Tanzania', 'SGS', ''),
+          ('Kahama and Shinyanga Water Supply Authority', 'KASHWASA', ''),
+          ('Rhino Cement Co. Ltd', 'RHINO CEMENT', 'https://s3-symbol-logo.tradingview.com/arm-cement--600.png'),
+          ('SBC Tanzania Ltd', 'SBC', ''),
+          ('Lake Oil Ltd and Camel Oil', 'LAKE OIL', ''),
+          ('Prime Fuel', 'PRIME FUEL', ''),
+          ('Sao Hill Industries Ltd', 'SAO HILL', ''),
+          ('Holtan (E.A) Ltd', 'HOLTAN', ''),
+          ('Nampak Tanzania Ltd', 'NAMPAK', ''),
+          ('Maweni Limestone Ltd', 'MAWENI LIMESTONE', '')
+        ] %}
+        {% for name, mark, logo in customers %}
+        <div class="customer-logo-card">
+          {% if logo %}
+          <img src="{{ logo }}" alt="{{ name }} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+          {% endif %}
+          <span class="customer-wordmark"{% if logo %} {% endif %}{% if logo %}hidden{% endif %}>{{ mark }}</span>
+          <span class="customer-name">{{ name }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="customer-group" aria-hidden="true">
+        {% for name, mark, logo in customers %}
+        <div class="customer-logo-card">
+          {% if logo %}<img src="{{ logo }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">{% endif %}
+          <span class="customer-wordmark"{% if logo %} hidden{% endif %}>{{ mark }}</span>
+          <span class="customer-name">{{ name }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="wrap"><p class="customer-caption">A selection of organisations listed among NICL’s customers and partners.</p></div>
+</section>
+
+<!-- ===== QUOTE FORM ===== -->
+<section id="quote" class="alt">
+  <div class="wrap">
+    <h2>Request a quote</h2>
+    <p class="lead">Tell us what you need and where it should be delivered.</p>
+    <div class="quote-layout">
+    <form method="post" action="{{ url_for('quote') }}#quote">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Your name <input type="text" id="q-name" name="name" required></label>
+      <label>Phone number <input type="text" id="q-contact" name="contact" required></label>
+      <label>Email address (we will send your quotation here) <input type="email" id="q-email" name="email" required></label>
+      <div class="items">
+        <h3>Products wanted</h3>
+        <div id="q-items">
+          <div class="item-row">
+            <select name="product" aria-label="Product">{% for p in products %}<option{% if p['name'] == preselect %} selected{% endif %}>{{ p['name'] }}</option>{% endfor %}</select>
+            <input type="number" name="qty" min="1" placeholder="Qty" aria-label="Quantity" required>
+            <button type="button" class="remove-item" aria-label="Remove product" hidden>&times;</button>
+          </div>
+        </div>
+        <button type="button" class="btn ghost-dark" id="add-item">+ Add another product</button>
+      </div>
+      <label>Delivery location <input type="text" id="q-place" name="place" required></label>
+      <label>Extra details <textarea id="q-notes" name="notes"></textarea></label>
+      <button class="btn" type="submit">Send quote request</button>
+      <p id="quote-msg" role="status">{{ message }}</p>
+    </form>
+    <figure class="quote-photo">
+      <img src="{{ url_for('static', filename='img/quote-ppe.webp') }}" alt="Safety equipment laid out: hard hat, goggles, respirator, dust mask, gloves, work boots and a high-visibility vest" width="1024" height="1024" loading="lazy">
+      <figcaption>Hard hats, goggles, respirators, gloves, boots and high-visibility vests. Tell us what your team needs.</figcaption>
+    </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section id="faq">
+  <div class="wrap">
+    <h2>Frequently asked questions</h2>
+    <details><summary>How do I get a price?</summary><p>Fill in the quote form above and we will reply with a price.</p></details>
+    <details><summary>Where do you deliver?</summary><p>Write the areas NICL delivers to here.</p></details>
+    <details><summary>How long does an order take?</summary><p>Write your usual delivery time here.</p></details>
+    <details><summary>How can I pay?</summary><p>Write the payment methods you accept here.</p></details>
+  </div>
+</section>
+
+<!-- ===== CONTACT AND LOCATION ===== -->
+<section id="contact" class="alt">
+  <div class="wrap">
+    <h2>Contact and location</h2>
+    <div class="contact">
+      <div>
+        <p><strong>Phone:</strong> +000 000 000 000</p>
+        <p><strong>Email:</strong> info@example.com</p>
+        <p><strong>Address:</strong> Street, town, country</p>
+        <p><strong>Opening hours:</strong> Monday to Saturday, 8am to 5pm</p>
+      </div>
+      <!-- Replace this box with a Google Maps embed (see explanation) -->
+      <div class="map">Map goes here</div>
+    </div>
+  </div>
+</section>
+
+
+<script>
+(function () {
+  var box = document.getElementById('q-items'), add = document.getElementById('add-item');
+  if (!box || !add) return;
+  function sync() {
+    var rows = box.querySelectorAll('.item-row');
+    rows.forEach(function (r) { r.querySelector('.remove-item').hidden = rows.length === 1; });
+  }
+  add.addEventListener('click', function () {
+    var row = box.querySelector('.item-row').cloneNode(true);
+    row.querySelector('input').value = '';
+    row.querySelector('select').selectedIndex = 0;
+    box.appendChild(row); sync(); row.querySelector('select').focus();
+  });
+  box.addEventListener('click', function (e) {
+    if (e.target.classList.contains('remove-item')) { e.target.closest('.item-row').remove(); sync(); }
+  });
+  sync();
+})();
+</script>
+{% endblock %}

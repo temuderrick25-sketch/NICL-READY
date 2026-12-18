@@ -1,0 +1,7 @@
+<div style="font-family:Arial,Helvetica,sans-serif;color:#111;">
+  <p>Dear {{ q.name }},</p>
+  <p>Thank you for your request. Please find our quotation below.</p>
+  {% include "quote_doc.html" %}
+  <p>To go ahead, reply to this email or call {{ company.phone }}.</p>
+  <p>Kind regards,<br>{{ company.name }}</p>
+</div>

@@ -1,0 +1,36 @@
+NICL Version 10 - Additional amendments (17 December 2026)
+
+1. Invoice print layout
+   - Reworked to follow the supplied one-page Tax Invoice reference PDF.
+   - Includes NICL logo/company heading, TIN and VRN, customer/contact fields, invoice/due dates, LPO/DN/EFD references, item table, bank details, VAT/totals, amount in words and footer.
+
+2. Delivery Note print layout
+   - Reworked to follow the supplied photographed delivery note.
+   - Includes NICL heading, TIN/VRN/date/document number, recipient/address and PO/DN references, a ruled S/N / Qty / Unit / Description table, and goods-received/signature/date lines.
+
+3. EFD reference
+   - EFD is generated independently from invoice and delivery-note numbers in the format EFD-0001, EFD-0002, etc.
+   - Existing legacy combined EFD-INV-...-DN-... references are converted sequentially on startup. Invoice and DN numbers remain unchanged.
+   - This is NICL's internal EFD tracking reference, not a government-issued tax receipt number.
+
+4. Stock analysis
+   - Added Stock analysis page, linked from Stock and navigation.
+   - Ranks products from most sold to least sold using approved/supplied quantities on processed, confirmed and delivered orders.
+   - Shows monthly and yearly product movement and monthly total units/value.
+   - Important: this report uses historical order quantities. A separate movement ledger for manual adjustments, receipts/restocking, returns, damages and write-offs has not been introduced in this amendment, so those events are not represented as separate movements.
+
+5. Admin price editing
+   - Admin and CEO can amend pending quotation line prices; the Admin can save price changes but only the CEO can approve and send the quotation.
+   - Admin and CEO can amend order line prices. Product quantities remain locked after stock processing.
+   - Changing prices on an invoiced order increments invoice revision, resets paid status if necessary, and prompts staff to upload the newly stamped invoice.
+   - Sent quotations remain frozen as historical customer-facing records.
+
+Installation / data
+   - Back up your existing project folder, nicl.db and uploads before replacing files.
+   - Keep your existing nicl.db and uploads folder; this ZIP does not include or overwrite your business data.
+
+Checks performed
+   - Python syntax compilation passed.
+   - Jinja template parsing passed.
+   - ZIP archive integrity checked after packaging.
+   - Full live browser/email workflow was not run in this environment.

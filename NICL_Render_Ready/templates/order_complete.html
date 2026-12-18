@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Edit / complete order {{ order.order_no }} - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Edit / complete order {{ order.order_no }}</h2>
+  <p>Customer: {{ order.customer }}. Use this page when the missing goods are back in stock.</p>
+  {% if delivered %}
+    <p class="notice">This order was already <strong>delivered</strong>.
+    {% if child %}The extra goods will be added to <strong>{{ child.order_no }}</strong>, which is not delivered yet, and its invoice <strong>{{ child.invoice_no }}</strong> will be altered automatically.
+    {% else %}The extra goods will become a new order with a <strong>second invoice</strong> and its own delivery note, which then goes through confirmation and delivery.{% endif %}</p>
+  {% else %}
+    <p class="notice">This order is <strong>not delivered yet</strong>. The extra goods join this order, and
+    {% if order.invoice_no %}its invoice <strong>{{ order.invoice_no }}</strong> will be altered automatically{% else %}its invoice will be prepared automatically{% endif %}.</p>
+  {% endif %}
+  <form method="post" class="wide xwide">
+    {{ csrf() }}
+    <div class="scroll"><table id="complete-table" data-base="{{ 1 if items|selectattr('supplied')|list else 0 }}">
+      <tr><th>S/N</th><th>Photo</th><th>Product</th><th>Ordered</th><th>Supplied so far</th><th>Still missing</th><th>In stock now</th><th>Supply now</th><th>Status after saving</th><th>Reason if still not complete</th></tr>
+      {% for i in todo %}{% set s = stock.get(i.product_id) %}{% set avail = s.qty if s else 0 %}
+      <tr data-ordered="{{ i.qty }}" data-supplied="{{ i.supplied }}" data-missing="{{ i.missing }}" data-stock="{{ avail }}"><td>{{ loop.index }}</td>
+        <td>{% if i.photo %}<img class="product-thumb" src="{{ url_for('files', name=i.photo) }}" alt="{{ i.product_name }}">{% endif %}</td>
+        <td>{{ i.product_name }}</td><td>{{ i.qty }}</td><td>{{ i.supplied }}</td><td>{{ i.missing }}</td><td>{{ avail }}</td>
+        <td><input class="appr" type="number" name="supply_{{ i.id }}" min="0" max="{{ i.missing }}" value="{{ [i.missing, avail] | min }}"></td>
+        <td class="st"></td>
+        <td><input class="why" type="text" name="reason_{{ i.id }}" value="{{ i.reason or '' }}" placeholder="Why still not complete?"></td></tr>{% endfor %}
+    </table></div>
+    <p class="overall">Whole order after saving: <strong id="overall"></strong></p>
+    <button class="btn" type="submit">Save</button>
+    <a href="{{ url_for('processing') }}">Back to processing</a>
+  </form>
+</div></section>
+<script>
+// Shows the colour of every item and of the whole order while you type. The server checks everything again when you save.
+function refresh() {
+  var table = document.getElementById("complete-table"), rows = table.querySelectorAll("tr[data-ordered]");
+  var allFull = true, anySupplied = table.dataset.base === "1";
+  rows.forEach(function (row) {
+    var ordered = parseInt(row.dataset.ordered), supplied = parseInt(row.dataset.supplied), missing = parseInt(row.dataset.missing), stock = parseInt(row.dataset.stock);
+    var box = row.querySelector(".appr"), why = row.querySelector(".why"), q = parseInt(box.value) || 0, total = supplied + q;
+    var color = total >= ordered ? "green" : (total > 0 ? "orange" : "red");
+    var text = color === "green" ? "Complete" : (color === "orange" ? "Partly supplied" : "None supplied");
+    row.querySelector(".st").innerHTML = '<span class="dot ' + color + '"></span>' + text;
+    box.setCustomValidity(q > stock ? "Only " + stock + " in stock" : (q < 0 || q > missing ? "Between 0 and " + missing : ""));
+    why.required = total < ordered;
+    if (color === "green") why.value = "";
+    if (color !== "green") allFull = false;
+    if (total > 0) anySupplied = true;
+  });
+  var color = allFull ? "green" : (anySupplied ? "orange" : "red");
+  document.getElementById("overall").innerHTML = '<span class="dot ' + color + '"></span>' + (color === "green" ? "Complete: the order will change to green automatically" : (color === "orange" ? "Still partial" : "None supplied"));
+}
+document.querySelectorAll(".appr").forEach(function (b) { b.addEventListener("input", refresh); });
+refresh();
+</script>
+{% endblock %}

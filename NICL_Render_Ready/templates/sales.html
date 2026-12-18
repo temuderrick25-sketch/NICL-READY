@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip, csrf %}
+{% block title %}Sales documents - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Sales documents</h2>
+  <form method="get" class="filters">
+    <label class="wide-field">Search <input name="q" value="{{ q }}" placeholder="Customer, order, invoice, EFD, delivery note, goods or contact"></label>
+    <label>Customer <select name="customer"><option value="">All</option>{% for c in customers %}<option value="{{ c['id'] }}" {% if customer == c['id']|string %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}</select></label>
+    <label>Earned by <select name="earned_by"><option value="">All</option>{% for e in earners %}<option {% if earned_by == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+    <label>Order status <select name="color"><option value="">All</option><option value="green" {% if color == 'green' %}selected{% endif %}>Complete (green)</option><option value="orange" {% if color == 'orange' %}selected{% endif %}>Partial (orange)</option><option value="red" {% if color == 'red' %}selected{% endif %}>Untouched / none (red)</option></select></label>
+    <label>Payment <select name="status"><option value="">All</option><option value="paid" {% if status == 'paid' %}selected{% endif %}>Paid</option><option value="unpaid" {% if status == 'unpaid' %}selected{% endif %}>Not paid</option></select></label>
+    <label>Delivery <select name="delivered"><option value="">All</option><option value="yes" {% if delivered == 'yes' %}selected{% endif %}>Delivered</option><option value="no" {% if delivered == 'no' %}selected{% endif %}>Not delivered</option></select></label>
+    <label>Invoice date from <input type="date" name="date_from" value="{{ date_from }}"></label>
+    <label>Invoice date to <input type="date" name="date_to" value="{{ date_to }}"></label>
+    <div class="filter-buttons"><button class="btn">Search and filter</button>{% if filtered %}<a href="{{ url_for('sales') }}">Clear filters</a>{% endif %}</div>
+  </form>
+  <p class="found">Showing {{ rows|length }} of {{ all_count }} orders. Invoiced in this list: <strong>{{ totals.invoiced|money }}</strong>, of which not yet paid: <strong>{{ totals.unpaid|money }}</strong>.</p>
+  <div class="scroll"><table class="wideTable">
+    <tr><th>S/N</th><th>Customer</th><th>Order no</th><th>Goods ordered</th><th>Amount incl. VAT</th><th>Invoice no</th><th>EFD no</th><th>Status</th>
+        <th>Delivery note</th><th>Documents</th><th>Invoice date</th><th>Due date</th><th>Contact person</th><th>Contact number</th><th>Earned by</th><th>Payment</th><th>Delivery</th></tr>
+    {% for r in rows %}<tr>
+      <td>{{ loop.index }}</td><td>{{ r.customer }}</td><td>{{ r.order_no }}{% if r.parent_no %}<br><small>Second invoice for {{ r.parent_no }}</small>{% endif %}</td>
+      <td><a href="{{ url_for('order_detail', order_id=r.id) }}#items">{{ r.ordered_text }}</a></td>
+      <td><a href="{{ url_for('order_detail', order_id=r.id) }}#items">{{ r.t.total|money }}</a></td>
+      <td>{% if r.invoice_no %}<a href="{{ url_for('invoice', order_id=r.id) }}">{{ r.invoice_no }}</a>{% if r.invoice_revision %}<br><small>revision {{ r.invoice_revision }}</small>{% endif %}{% endif %}</td>
+      <td>{{ r.efd_no or '' }}</td><td>{{ chip(r.color, r.status) }}</td>
+      <td>{% if r.delivery_note_no %}<a href="{{ url_for('delivery_note', order_id=r.id) }}">{{ r.delivery_note_no }}</a>{% endif %}</td>
+      <td>{% if r.invoice_doc %}<a href="{{ url_for('files', name=r.invoice_doc) }}">Invoice</a><br>{% endif %}{% if r.efd_doc %}<a href="{{ url_for('files', name=r.efd_doc) }}">EFD</a><br>{% endif %}{% if r.delivery_note_doc %}<a href="{{ url_for('files', name=r.delivery_note_doc) }}">Delivery note</a>{% endif %}</td>
+      <td>{{ r.invoice_date or '' }}</td><td>{{ r.due_date or '' }}</td>
+      <td>{{ r.contact_person }}</td><td>{{ r.contact_phone or r.cust_phone }}</td><td>{{ r.earned_by }}</td>
+      <td>{% if r.invoice_no %}{{ 'Paid' if r.paid else 'Not paid' }}
+        {% if session.role in ('admin', 'ceo') %}<form class="inline" method="post" action="{{ url_for('toggle_paid', order_id=r.id) }}">{{ csrf() }}<button class="btn small">{{ 'Mark not paid' if r.paid else 'Mark paid' }}</button></form>{% endif %}{% else %}-{% endif %}</td>
+      <td>{{ 'Delivered' if r.status == 'delivered' else 'Not delivered' }}</td></tr>
+    {% else %}<tr><td colspan="17">No orders match.</td></tr>{% endfor %}
+  </table></div>
+  <h3 class="sub">Total invoiced per month</h3>
+  <div class="scroll"><table><tr><th>Month</th><th>Total incl. VAT</th></tr>
+    {% for m, v in monthly %}<tr><td>{{ m }}</td><td>{{ v|money }}</td></tr>{% else %}<tr><td colspan="2">No invoices yet.</td></tr>{% endfor %}</table></div>
+  <h3 class="sub">Total invoiced per year</h3>
+  <div class="scroll"><table><tr><th>Year</th><th>Total incl. VAT</th></tr>
+    {% for y, v in yearly %}<tr><td>{{ y }}</td><td>{{ v|money }}</td></tr>{% else %}<tr><td colspan="2">No invoices yet.</td></tr>{% endfor %}</table></div>
+</div></section>
+{% endblock %}

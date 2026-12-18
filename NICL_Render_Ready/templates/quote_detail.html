@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Quotation {{ q.quote_no }}{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <p class="noprint"><a href="{{ url_for('quotes') }}">&larr; All quotations</a></p>
+  <h2 class="noprint">Quotation {{ q.quote_no }}</h2>
+
+  {% if q.status == 'pending' %}
+    {% if session.role == 'admin' %}
+    <form method="post" action="{{ url_for('quote_approve', qid=q.id) }}" class="noprint wide">
+      {{ csrf() }}
+      <p><strong>Waiting for CEO confirmation.</strong> Admin may adjust the quotation prices below before the CEO confirms it.</p>
+      {% for i in items %}
+      <label>{{ i.product }} &ndash; unit price (TSHS)
+        <input type="number" name="price_{{ i.id }}" min="0" step="0.01" value="{{ '%.2f' % (i.unit_price / 100) }}" required>
+      </label>
+      {% endfor %}
+      <button class="btn" type="submit" formaction="{{ url_for('quote_save_prices', qid=q.id) }}">Save quotation prices</button>
+    </form><br>
+    {% elif session.role == 'ceo' %}
+    <form method="post" action="{{ url_for('quote_approve', qid=q.id) }}" class="noprint">
+      {{ csrf() }}
+      <p><strong>Ready for your confirmation.</strong> Review the quotation below. Confirming it does not send an email.</p>
+      <button class="btn" type="submit">Confirm quotation</button>
+    </form><br>
+    {% else %}
+    <p class="flash error noprint">Waiting for CEO confirmation.</p>
+    {% endif %}
+  {% else %}
+    <p class="flash ok noprint">Confirmed by {{ q.approved_by }} on {{ q.approved_at }}.</p>
+    {% if q.emailed_at %}
+      <p class="flash ok noprint">Admin marked this quotation as emailed on {{ q.emailed_at }}.</p>
+    {% elif session.role == 'admin' %}
+      <div class="noprint">
+        <p><strong>Admin action:</strong> Print or save the quotation as a PDF, then email it manually to {{ q.email }}.</p>
+        <a class="btn" href="{{ url_for('quote_email_draft', qid=q.id) }}">Open email draft</a>
+        <form method="post" action="{{ url_for('quote_mark_emailed', qid=q.id) }}" style="display:inline-block;margin-left:8px;">
+          {{ csrf() }}<button class="btn secondary" type="submit">Mark as emailed</button>
+        </form>
+      </div><br>
+    {% else %}
+      <p class="noprint">Awaiting Admin to email the customer manually.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if q.notes %}<p class="noprint"><strong>Customer's extra details:</strong> {{ q.notes }}</p>{% endif %}
+  <div class="scroll">{% include "quote_doc.html" %}</div>
+  <p class="noprint"><br><button class="btn" onclick="window.print()">Print quotation</button></p>
+</div></section>
+{% endblock %}

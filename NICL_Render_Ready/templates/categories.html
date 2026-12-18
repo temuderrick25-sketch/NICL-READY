@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Product categories - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Product categories</h2>
+  <p class="lead">These are the categories shown on the public Products page. <a href="{{ url_for('stock') }}">Back to stock</a></p>
+  <form method="post" class="wide">
+    {{ csrf() }}<input type="hidden" name="action" value="add">
+    <label>Category name <input type="text" name="name" required></label>
+    <label>Place it under
+      <select name="parent_id"><option value="">Nothing (a main category)</option>
+        {% for t in tops %}<option value="{{ t['id'] }}">{{ t['name'] }}</option>{% endfor %}</select></label>
+    <label>Short description (shown at the top of a main category) <input type="text" name="description"></label>
+    <button class="btn" type="submit">Add category</button>
+  </form>
+  <h3 class="sub">All categories</h3>
+  <div class="scroll"><table>
+    <tr><th>Name and description</th><th>Products</th><th></th></tr>
+    {% for r in rows %}{% set c = r.c %}
+    <tr><td class="{{ 'indent' if r.indent }}">
+        <form class="inline" method="post">{{ csrf() }}<input type="hidden" name="action" value="save"><input type="hidden" name="id" value="{{ c['id'] }}">
+          <input type="text" name="name" value="{{ c['name'] }}" required aria-label="Category name">
+          <input type="text" name="description" value="{{ c['description'] or '' }}" placeholder="Description" aria-label="Description">
+          <button class="btn small">Save</button></form></td>
+      <td>{{ c['n_products'] }}</td>
+      <td>{% if not c['n_products'] and not c['n_subs'] %}
+        <form class="inline" method="post" onsubmit="return confirm('Delete this category?')">{{ csrf() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ c['id'] }}"><button class="btn small ghost2">Delete</button></form>
+        {% else %}<small>In use</small>{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

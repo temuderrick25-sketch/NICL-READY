@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Customer database - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Customer database</h2>
+  {% if session.role in ('admin', 'ceo') %}
+  <form method="post" class="wide">
+    {{ csrf() }}
+    <label>Name <input type="text" name="name" required></label>
+    <label>Location <input type="text" name="location" required></label>
+    <label>Address <input type="text" name="address"></label>
+    <label>Contact person <input type="text" name="contact_person" required></label>
+    <label>Contact phone or WhatsApp <input type="text" name="contact_phone" required></label>
+    <label>Contact email <input type="email" name="contact_email"></label>
+    <label>Who earned the client <input type="text" name="earned_by" required></label>
+    <label>Days to pay after invoice <input type="number" name="credit_days" min="0" max="365" value="30"></label>
+    <button class="btn" type="submit">Save customer</button>
+  </form>
+  {% endif %}
+  <h3 class="sub">All customers</h3>
+  <form method="get" class="search-row"><label>Search <input name="q" value="{{ q }}" placeholder="Name, location, contact, phone, email or who earned the client"></label>
+    <button class="btn">Search</button>{% if q %} <a href="{{ url_for('customers') }}">Clear</a>{% endif %}</form>
+  <p class="found">Showing {{ customers|length }} of {{ total }} customers</p>
+  <div class="scroll"><table>
+    <tr><th>S/N</th><th>Name</th><th>Location</th><th>Address</th><th>Contact person</th><th>Phone</th><th>Email</th><th>Earned by</th><th>Days to pay</th>{% if session.role in ('admin', 'ceo') %}<th>Actions</th>{% endif %}</tr>
+    {% for c in customers %}
+    <tr><td>{{ c.sn }}</td><td>{{ c['name'] }}</td><td>{{ c['location'] }}</td><td>{{ c['address'] }}</td><td>{{ c['contact_person'] }}</td>
+      <td>{{ c['contact_phone'] }}</td><td>{{ c['contact_email'] }}</td><td>{{ c['earned_by'] }}</td>
+      <td>{% if session.role in ('admin', 'ceo') %}
+        <form class="inline" method="post" action="{{ url_for('credit_days', cid=c['id']) }}">{{ csrf() }}
+          <input type="number" name="credit_days" min="0" max="365" value="{{ c['credit_days'] }}"><button class="btn small">Save</button></form>
+        {% else %}{{ c['credit_days'] }}{% endif %}</td>{% if session.role in ('admin', 'ceo') %}<td><a class="btn small" href="{{ url_for('customer_edit', cid=c['id']) }}">Edit customer</a></td>{% endif %}</tr>
+    {% else %}<tr><td colspan="10">No customers found.</td></tr>{% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

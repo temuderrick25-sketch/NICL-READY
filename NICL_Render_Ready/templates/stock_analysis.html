@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Stock analysis - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap"><h2>Stock movement &amp; product performance</h2>
+<p>This report ranks products by quantities approved/supplied on processed orders. It uses the order and invoice history already stored in NICL.</p>
+<h3 class="sub">Most sold products — highest to lowest</h3><div class="scroll"><table><tr><th>Rank</th><th>Product</th><th>Units sold</th><th>Sales value (TSHS)</th></tr>
+{% for p in ranking %}<tr><td>{{ loop.index }}</td><td>{{ p.product_name }}</td><td>{{ p.units_sold or 0 }}</td><td>{{ (p.sales_value or 0)|money }}</td></tr>{% else %}<tr><td colspan="4">No processed sales yet.</td></tr>{% endfor %}</table></div>
+<h3 class="sub">Monthly movement by product</h3><div class="scroll"><table><tr><th>Month</th><th>Product</th><th>Units supplied</th></tr>{% for r in monthly %}<tr><td>{{ r.period }}</td><td>{{ r.product_name }}</td><td>{{ r.units }}</td></tr>{% else %}<tr><td colspan="3">No monthly movement data yet.</td></tr>{% endfor %}</table></div>
+<h3 class="sub">Yearly movement by product</h3><div class="scroll"><table><tr><th>Year</th><th>Product</th><th>Units supplied</th></tr>{% for r in yearly %}<tr><td>{{ r.period }}</td><td>{{ r.product_name }}</td><td>{{ r.units }}</td></tr>{% else %}<tr><td colspan="3">No yearly movement data yet.</td></tr>{% endfor %}</table></div>
+<h3 class="sub">Total stock outflow by month</h3><div class="scroll"><table><tr><th>Month</th><th>Total units supplied</th><th>Sales value (TSHS)</th></tr>{% for r in movements %}<tr><td>{{ r.period }}</td><td>{{ r.units }}</td><td>{{ (r.value or 0)|money }}</td></tr>{% else %}<tr><td colspan="3">No movement data yet.</td></tr>{% endfor %}</table></div>
+<p class="notice">Note: this first report measures sales/stock outflow from approved order quantities. It does not yet include a separate audit trail for manual stock adjustments, returns, damaged goods, or restocking transactions.</p>
+</div></section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Tax Invoice {{ order.invoice_no }}{% endblock %}
+{% block content %}
+<section class="invoice-page"><div class="wrap invoice-paper">
+  <div class="invoice-head">
+    <div class="invoice-logo"><img src="{{ url_for('static', filename='img/nicl-logo.jpeg') }}" alt="NICL logo"></div>
+    <div class="invoice-company"><h1>TAX INVOICE</h1><h2>NKONYA INVESTMENT CO. LTD</h2>
+      <p>P.O. Box 60689, Salasala road, Plot no. 512,<br>Kinondoni District, Dar es Salaam.</p>
+      <strong>“Supplier of Personal Protective Equipments”</strong>
+    </div>
+  </div>
+  <div class="invoice-tax"><span><b>TIN NO.</b> 129-774-495</span><span><b>VRN NO.</b> 40-025268-A</span>
+    <span><b>INVOICE #</b> {{ order.invoice_no }}</span></div>
+  <div class="invoice-customer-grid">
+    <div><b>CUSTOMER</b><strong>{{ order.customer }}</strong><b>BILLING ADDRESS</b>{{ order.address or '' }} {{ order.location }}</div>
+    <div><b>CONTACT</b>{{ order.contact_person or '' }}<b>EMAIL</b>{{ order.contact_email or order.cust_email or '' }}<b>PHONE</b>{{ order.contact_phone or order.cust_phone or '' }}<b>VRN</b>{{ order.customer_vrn or '' }}<b>TIN</b>{{ order.customer_tin or '' }}</div>
+    <div><b>INVOICE DATE</b>{{ order.invoice_date }}<b>PAYMENT DUE DATE</b>{{ order.due_date }}<b>REF: LPO#</b>{{ order.lpo_no or '' }}<b>DN#</b>{{ order.delivery_note_no or '' }}<b>EFD#</b>{{ order.efd_no or '' }}</div>
+  </div>
+  {% if order.parent_no %}<p class="invoice-note">Second invoice: additional goods for order {{ order.parent_no }}.</p>{% endif %}
+  {% if order.invoice_revision %}<p class="invoice-note">Revised invoice (revision {{ order.invoice_revision }}, updated {{ order.invoice_revised_at }}). It replaces any earlier version.</p>{% endif %}
+  <table class="invoice-items"><thead><tr><th>ID</th><th>DESCRIPTION</th><th>UNIT</th><th>QUANTITY</th><th>PRICE</th><th>TAXABLE</th><th>AMOUNT BEFORE TAX</th></tr></thead><tbody>
+    {% for i in items %}<tr><td>{{ i.product_code or '' }}</td><td>{{ i.product_name }}</td><td>{{ i.unit or 'PCS' }}</td><td>{{ i.approved_qty }}</td><td>{{ i.unit_price|money }}</td><td>YES</td><td>{{ (i.approved_qty * i.unit_price)|money }}</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="invoice-bottom"><div class="invoice-bank"><b>BANK DETAILS</b><p>1. BANK NAME - CRDB BANK, ACCOUNT NAME - NKONYA INVESTMENT CO.LTD, BRANCH NAME - TEGETA BRANCH, CITY - DAR ES SALAAM, COUNTRY - TANZANIA, SWIFT CODE - CORUTZTZ, ACCOUNT NUMBER - 0150201263801.</p><strong>N.B [ All payments must be transacted within the above Bank account ]</strong></div>
+    <div class="invoice-totals"><div><span>SUBTOTAL BEFORE TAX</span><b>{{ t.subtotal|money }}</b></div><div><span>VAT&nbsp; 18.00%</span><b>{{ t.vat|money }}</b></div><div><span>SUBTOTAL + TAX</span><b>{{ t.total|money }}</b></div><div><span>OTHER CHARGES</span><b>0.00</b></div><div class="grand"><span>ORDER TOTAL</span><b>{{ t.total|money }}</b></div></div></div>
+  <p class="invoice-words"><b>Amount in words:</b> {{ words }}</p>
+  <div class="invoice-thanks">THANK YOU</div><div class="invoice-footer"><span>PHONE<br>255 715 767 675, 255 754 767 675</span><span>{{ 'www.nkonya.co.tz' }}</span><span>EMAIL<br>info@nkonya.co.tz</span></div>
+  <p class="noprint invoice-print"><button class="btn" onclick="window.print()">Print</button></p>
+</div></section>
+{% endblock %}

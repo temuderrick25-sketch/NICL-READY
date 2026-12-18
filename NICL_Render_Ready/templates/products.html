@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card %}
+{% block title %}{% if active_top %}{{ active_top.name }}{% else %}Products{% endif %} - NICL{% endblock %}
+{% block nav %}<a href="{{ url_for('home') }}">Home</a><a href="{{ url_for('home') }}#about">About us</a><a href="{{ url_for('products') }}" aria-current="page">Products</a><a href="{{ url_for('home') }}#quote">Get a quote</a><a href="{{ url_for('home') }}#faq">FAQ</a><a href="{{ url_for('home') }}#contact">Contact</a>{% endblock %}
+{% block content %}
+{% if active_top or other_view %}
+<div class="cat-banner"><div class="wrap">
+  <h1>{{ active_top.name if active_top else 'Other products' }}</h1>
+  {% if active_top and active_top.description %}<p>{{ active_top.description }}</p>{% endif %}
+</div></div>
+{% endif %}
+<div class="wrap catalog">
+  <aside class="side">
+    <form class="search" method="get" action="{{ url_for('products') }}" role="search">
+      <label for="product-search" class="sr">Search products</label>
+      <input id="product-search" type="search" name="q" value="{{ q }}" placeholder="Name or keyword">
+    </form>
+    <h2 class="side-title">Categories</h2>
+    <div class="cat-list">
+      <a href="{{ url_for('products') }}" class="{{ 'on' if not active_top and not other_view }}">All products <span>{{ total }}</span></a>
+      {% for t in tops %}
+        <a href="{{ url_for('products', slug=t.slug) }}" class="{{ 'on' if active_top and active_top.id == t.id and not active_sub }}">{{ t.name }} <span>{{ t.count }}</span></a>
+        {% if active_top and active_top.id == t.id %}
+          {% for s in t.subs %}<a href="{{ url_for('products', slug=t.slug, type=s.slug) }}" class="sub {{ 'on' if active_sub and active_sub.id == s.id }}">{{ s.name }} <span>{{ s.count }}</span></a>{% endfor %}
+        {% endif %}
+      {% endfor %}
+      {% if other_count %}<a href="{{ url_for('products', slug='other') }}" class="{{ 'on' if other_view }}">Other products <span>{{ other_count }}</span></a>{% endif %}
+    </div>
+  </aside>
+  <div class="catalog-main">
+    {% if not active_top and not other_view %}<h1 class="page-title">{% if q %}Search results{% else %}Our products{% endif %}</h1>{% endif %}
+    {% if active_top and active_top.subs %}
+    <div class="chips">
+      <a href="{{ url_for('products', slug=active_top.slug) }}" class="{{ 'on' if not active_sub }}">All {{ active_top.name }}</a>
+      {% for s in active_top.subs %}<a href="{{ url_for('products', slug=active_top.slug, type=s.slug) }}" class="{{ 'on' if active_sub and active_sub.id == s.id }}">{{ s.name }}</a>{% endfor %}
+    </div>
+    {% endif %}
+    <p class="found">{{ shown }} product{{ '' if shown == 1 else 's' }}</p>
+    {% for sec in sections %}
+      {% if sec.heading %}<div class="top-head"><h2>{{ sec.heading }}</h2>{% if sec.blurb %}<p>{{ sec.blurb }}</p>{% endif %}</div>{% endif %}
+      {% for grp in sec.groups %}
+        <div class="group-head"><h3>{{ grp.title }}</h3><span class="count">{{ grp.products|length }}</span></div>
+        <div class="pgrid">{% for p in grp.products %}{{ product_card(p) }}{% endfor %}</div>
+      {% endfor %}
+    {% else %}
+      <p class="empty-note">{% if q %}No products match “{{ q }}”.{% else %}No products in this category yet.{% endif %}</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

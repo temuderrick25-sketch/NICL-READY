@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Orders to process - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Orders waiting for the stock manager</h2>
+  <div class="scroll"><table>
+    <tr><th>Order no</th><th>Customer</th><th>Expected delivery</th><th>Items</th><th></th></tr>
+    {% for o in orders %}<tr><td>{{ o.order_no }}</td><td>{{ o.customer }}</td><td>{{ o.expected_date }}</td><td>{{ o.ordered_text }}</td>
+      <td><a class="btn small" href="{{ url_for('stock_process', order_id=o.id) }}">Process</a></td></tr>
+    {% else %}<tr><td colspan="5">No orders waiting.</td></tr>{% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

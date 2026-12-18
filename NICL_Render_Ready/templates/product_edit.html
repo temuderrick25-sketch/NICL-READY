@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Edit product - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Edit product and restock</h2>
+  <p>In stock now: <strong>{{ p['qty'] }}</strong>. {% if p['limit_qty'] > 0 and p['qty'] <= p['limit_qty'] %}<strong class="stock-warning">⚠ LOW STOCK</strong>{% endif %} New prices apply to new orders and quotations only. Old orders keep the price they were made with.</p>
+  <form method="post" enctype="multipart/form-data" class="wide">
+    {{ csrf() }}
+    <label>Product name <input type="text" name="name" value="{{ p['name'] }}" required></label>
+    <label>Category
+      <select name="category_id"><option value="">No category yet</option>
+        {% for c in cat_options %}<option value="{{ c.id }}" {% if p['category_id'] == c.id %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+    <label>Description (shown on the website) <textarea name="description">{{ p['description'] or '' }}</textarea></label>
+    <label>Unit <input type="text" name="unit" value="{{ p['unit'] }}" maxlength="10"></label>
+    <label>Buying price <input type="number" name="buying_price" min="0" step="0.01" value="{{ '%.2f' % (p['buying_price'] / 100) }}" required></label>
+    <label>Selling price <input type="number" name="selling_price" min="0" step="0.01" value="{{ '%.2f' % (p['selling_price'] / 100) }}" required></label>
+    {% if session.role in ('admin', 'ceo') %}
+    <label>Set current stock quantity <input type="number" name="set_qty" min="0" placeholder="Leave blank to add stock instead"><small>Enter a number to replace the current stock balance. Leave blank if you only want to add received stock.</small></label>
+    {% endif %}
+    <label>Quantity received now (added to the stock) <input type="number" name="add_qty" min="0" value="0"></label>
+    <label>Low-stock warning level <input type="number" name="limit_qty" min="0" value="{{ p['limit_qty'] }}" required><small>Show a warning when stock reaches this quantity or below. Use 0 to disable.</small></label>
+    <h3 class="sub">Photos</h3>
+    <div class="gallery-edit">
+      {% for tok, fn in gallery %}<label class="g-item"><img src="{{ url_for('files', name=fn) }}" alt="Photo {{ loop.index }}"><span><input type="checkbox" name="remove" value="{{ tok }}"> Remove{% if loop.first %} (main photo){% endif %}</span></label>{% else %}<p>No photos yet.</p>{% endfor %}
+    </div>
+    <label>Add more photos <input type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple></label>
+    <button class="btn" type="submit">Save changes</button>
+    <a href="{{ url_for('stock') }}">Back to stock</a>
+  </form>
+</div></section>
+{% endblock %}

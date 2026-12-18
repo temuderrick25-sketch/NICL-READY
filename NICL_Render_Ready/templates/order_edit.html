@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Edit order {{ order.order_no }} - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Edit order {{ order.order_no }}</h2>
+  <p>CEO and Admin can update the order and customer details. Product lines can only be changed before stock processing; after processing begins, product lines are locked to protect stock and invoice history.</p>
+  <form method="post" class="wide">
+    {{ csrf() }}
+    <label>Order number <input type="text" name="order_no" value="{{ f.get('order_no', order.order_no) }}" required></label>
+    <label>Customer <select name="customer_id" required>{% for c in customers %}<option value="{{ c['id'] }}" {% if f.get('customer_id', order.customer_id|string) == c['id']|string %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}</select></label>
+    <label>Date of order release <input type="date" name="release_date" value="{{ f.get('release_date', order.release_date) }}" required></label>
+    <label>Date expected to be delivered <input type="date" name="expected_date" value="{{ f.get('expected_date', order.expected_date) }}" required></label>
+    <label>Contact person <input type="text" name="contact_person" value="{{ f.get('contact_person', order.contact_person or '') }}"></label>
+    <label>Customer phone or WhatsApp <input type="text" name="contact_phone" value="{{ f.get('contact_phone', order.contact_phone or '') }}"></label>
+    <label>Customer email <input type="email" name="contact_email" value="{{ f.get('contact_email', order.contact_email or '') }}"></label>
+    <label>Delivery location <input type="text" name="delivery_place" value="{{ f.get('delivery_place', order.delivery_place or '') }}"></label>
+    <label>Payment terms and conditions <textarea name="payment_terms" required>{{ f.get('payment_terms', order.payment_terms or '') }}</textarea></label>
+    {% if order.status == 'new' %}
+    <div class="items">
+      <h3>Products in this order</h3>
+      <div id="edit-order-items">
+        {% for pid, qty in rows_in %}
+        <div class="order-row">
+          <select name="product_id" required><option value="">Choose a product</option>{% for p in products %}<option value="{{ p['id'] }}" data-price="{{ '%.2f' % (p['selling_price'] / 100) }}" {% if pid == p['id']|string %}selected{% endif %}>{{ p['name'] }} ({{ p['qty'] }} in stock)</option>{% endfor %}</select>
+          <input type="number" name="qty" min="1" value="{{ qty }}" required placeholder="Qty">
+          {% set selected_product = (products|selectattr('id','equalto',pid|int)|first) if pid else none %}
+          {% set selected_line = (existing_items|selectattr('product_id','equalto',pid|int)|first) if pid else none %}
+          <input type="number" class="order-price" name="price_product_{{ pid }}" min="0" step="0.01" value="{{ '%.2f' % (selected_line['unit_price'] / 100) if selected_line else ('%.2f' % (selected_product['selling_price'] / 100) if selected_product else '') }}" placeholder="Unit price">
+          <button type="button" class="remove-item">Remove</button>
+        </div>
+        {% else %}
+        <div class="order-row"><select name="product_id" required><option value="">Choose a product</option>{% for p in products %}<option value="{{ p['id'] }}" data-price="{{ '%.2f' % (p['selling_price'] / 100) }}">{{ p['name'] }} ({{ p['qty'] }} in stock)</option>{% endfor %}</select><input type="number" name="qty" min="1" required placeholder="Qty"><input type="number" class="order-price" name="price_product_" min="0" step="0.01" placeholder="Unit price"><button type="button" class="remove-item">Remove</button></div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn ghost-dark" id="add-edit-order-item">+ Add product</button>
+    </div>
+    {% else %}
+    <h3>Product lines (quantities locked after processing)</h3>
+    <div class="scroll"><table><tr><th>Product</th><th>Ordered</th><th>Approved</th><th>Unit price (TSHS)</th></tr>
+      {% for i in existing_items %}<tr><td>{{ i['product_name'] }}</td><td>{{ i['qty'] }}</td><td>{{ i['approved_qty'] }}</td><td><input type="number" name="price_{{ i['id'] }}" min="0" step="0.01" value="{{ '%.2f' % (i['unit_price'] / 100) }}" required></td></tr>{% endfor %}
+    </table></div>
+    {% endif %}
+    {% if order.status == 'new' %}<h3>Adjust unit prices (TSHS)</h3><p>Prices are initially taken from the product catalogue. You can change them here.</p>{% for i in existing_items %}<label>{{ i['product_name'] }} — unit price <input type="number" name="price_{{ i['id'] }}" min="0" step="0.01" value="{{ '%.2f' % (i['unit_price'] / 100) }}" required></label>{% endfor %}{% endif %}
+    <button class="btn" type="submit">Save order changes</button>
+    <a href="{{ url_for('order_detail', order_id=order.id) }}">Cancel</a>
+  </form>
+</div></section>
+<script>
+(function(){
+ const box=document.getElementById('edit-order-items'), add=document.getElementById('add-edit-order-item');
+ if(!box || !add) return;
+ add.addEventListener('click',function(){const row=box.querySelector('.order-row').cloneNode(true);row.querySelector('select').selectedIndex=0;row.querySelector('input[name=qty]').value='';const price=row.querySelector('.order-price');price.name='price_product_';price.value='';box.appendChild(row);});
+ box.addEventListener('change',function(e){if(e.target.matches('select[name=product_id]')){const opt=e.target.selectedOptions[0], price=e.target.closest('.order-row').querySelector('.order-price');price.name='price_product_'+e.target.value;price.value=opt.dataset.price||'';}});
+ box.addEventListener('click',function(e){if(e.target.classList.contains('remove-item')){if(box.querySelectorAll('.order-row').length>1)e.target.closest('.order-row').remove();}});
+})();
+</script>
+{% endblock %}

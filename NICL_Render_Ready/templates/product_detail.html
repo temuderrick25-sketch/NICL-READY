@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card %}
+{% block title %}{{ p.name }} - NICL{% endblock %}
+{% block nav %}<a href="{{ url_for('home') }}">Home</a><a href="{{ url_for('home') }}#about">About us</a><a href="{{ url_for('products') }}" aria-current="page">Products</a><a href="{{ url_for('home') }}#quote">Get a quote</a><a href="{{ url_for('home') }}#faq">FAQ</a><a href="{{ url_for('home') }}#contact">Contact</a>{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <p class="crumbs"><a href="{{ url_for('products') }}">Products</a>{% for name, link in crumbs %} &rsaquo; <a href="{{ link }}">{{ name }}</a>{% endfor %}</p>
+  <div class="pdetail">
+    <div>
+      <div class="pimg big{% if not p.images %} empty{% endif %}" data-carousel>
+        {% for u in p.images %}<img src="{{ u }}" alt="{{ p.name }}" class="{{ 'on' if loop.first }}">{% else %}<span>No photo yet</span>{% endfor %}
+      </div>
+      <div class="dots" data-dots></div>
+    </div>
+    <div>
+      <span class="pcat">{{ p.label }}</span>
+      <h1 class="pd-name">{{ p.name }}</h1>
+      <p class="pfull">{{ p.description or 'Contact us for details about this product.' }}</p>
+      <p class="punit">Sold per: <strong>{{ p.unit }}</strong></p>
+      <p><a class="btn" href="{{ url_for('home', product=p.name, _anchor='quote') }}">Request a Quote</a>
+         <a class="btn ghost-dark" href="{{ url_for('products') }}">Back to products</a></p>
+    </div>
+  </div>
+  {% if related %}
+  <div class="group-head"><h3>More in {{ p.label }}</h3></div>
+  <div class="pgrid">{% for r in related %}{{ product_card(r) }}{% endfor %}</div>
+  {% endif %}
+</div></section>
+{% endblock %}

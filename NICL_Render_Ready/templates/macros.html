@@ -1,0 +1,19 @@
+{% macro chip(color, status) %}<span class="dot {{ color }}"></span>{% if status == 'new' %}Untouched{% elif color == 'green' %}Complete{% elif color == 'orange' %}Partial{% else %}None supplied{% endif %}{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+{% macro product_card(p) %}
+<article class="pcard">
+  <div class="pimg{% if not p.images %} empty{% endif %}" data-carousel>
+    {% for u in p.images %}<img src="{{ u }}" alt="{{ p.name }}" class="{{ 'on' if loop.first }}"{% if not loop.first %} loading="lazy"{% endif %}>{% else %}<span>No photo yet</span>{% endfor %}
+  </div>
+  <div class="dots" data-dots></div>
+  <div class="pbody">
+    <span class="pcat">{{ p.label }}</span>
+    <a class="pname" href="{{ url_for('product_detail', pid=p.id) }}">{{ p.name }}</a>
+    <p class="pdesc">{{ p.description }}</p>
+  </div>
+  <div class="pactions">
+    <a class="btn small" href="{{ url_for('home', product=p.name, _anchor='quote') }}">Request a Quote</a>
+    <a class="btn ghost-dark small" href="{{ url_for('product_detail', pid=p.id) }}">Details</a>
+  </div>
+</article>
+{% endmacro %}

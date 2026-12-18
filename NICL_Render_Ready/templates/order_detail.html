@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip, csrf %}
+{% block title %}Order {{ order.order_no }} - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Order {{ order.order_no }} <small>{{ chip(order.color, order.status) }}</small></h2>
+  {% if session.role in ('admin', 'ceo') %}<p><a class="btn small" href="{{ url_for('order_edit', order_id=order.id) }}">Edit order details</a></p>{% endif %}
+  {% if order.parent_id %}<p class="notice">Second invoice: this order holds the goods that were missing from <a href="{{ url_for('order_detail', order_id=order.parent_id) }}">{{ order.parent_no }}</a>.</p>{% endif %}
+  {% for c in children %}<p class="notice">Missing goods were supplied later in <a href="{{ url_for('order_detail', order_id=c['id']) }}">{{ c['order_no'] }}</a> (second invoice {{ c['invoice_no'] }}).</p>{% endfor %}
+  {% if order.status != 'new' and order.color != 'green' and session.role in ('stock_manager', 'ceo') %}<p><a class="btn small" href="{{ url_for('order_complete', order_id=order.id) }}">Edit / complete order</a></p>{% endif %}
+  {% set has_extra = items|selectattr('extra_qty')|list|length > 0 %}
+  <p><strong>Customer:</strong> {{ order.customer }}, {{ order.location }}</p>
+  <p><strong>Contact person:</strong> {{ order.contact_person }} &nbsp; <strong>Phone:</strong> {{ order.contact_phone or order.cust_phone }} &nbsp; <strong>Email:</strong> {{ order.contact_email or order.cust_email }}</p>
+  <p><strong>Delivery location:</strong> {{ order.delivery_place or order.address or order.location }}</p>
+  <p><strong>Released:</strong> {{ order.release_date }} &nbsp; <strong>Expected delivery:</strong> {{ order.expected_date }}</p>
+  <p><strong>Payment terms:</strong> {{ order.payment_terms }}</p>
+  {% if order.reason %}<p><strong>Why it is not complete:</strong> {{ order.reason }}</p>{% endif %}
+  <div class="scroll" id="items"><table>
+    <tr><th>S/N</th><th>Photo</th><th>Product</th><th>Ordered</th>{% if order.status != 'new' %}<th>Approved</th><th>Item status</th>{% if has_extra %}<th>Supplied later</th>{% endif %}{% endif %}<th>Unit price</th><th>Amount</th></tr>
+    {% for i in items %}<tr><td>{{ loop.index }}</td><td>{% if i.photo %}<img class="product-thumb" src="{{ url_for('files', name=i.photo) }}" alt="{{ i.product_name }}">{% endif %}</td><td>{{ i.product_name }}</td><td>{{ i.qty }}</td>
+      {% if order.status != 'new' %}<td>{{ i.approved_qty }}</td><td><span class="dot {{ i.color }}"></span>{{ 'Approved in full' if i.color == 'green' else ('Partly approved' if i.color == 'orange' else 'Not approved') }}{% if i.reason %}<br><small>{{ i.reason }}</small>{% endif %}</td>{% if has_extra %}<td>{{ i.extra_qty }}</td>{% endif %}{% endif %}
+      <td>{{ i.unit_price|money }}</td><td>{{ ((i.approved_qty if order.status != 'new' else i.qty) * i.unit_price)|money }}</td></tr>{% endfor %}
+    {% set span = (8 if has_extra else 7) if order.status != 'new' else 5 %}
+    <tr class="sum"><td colspan="{{ span }}">Sum</td><td>{{ t.subtotal|money }}</td></tr>
+    <tr class="sum"><td colspan="{{ span }}">VAT (18%)</td><td>{{ t.vat|money }}</td></tr>
+    <tr class="sum total"><td colspan="{{ span }}">Total price</td><td>{{ t.total|money }}</td></tr>
+    <tr class="sum"><td colspan="{{ span + 1 }}"><strong>Amount in words:</strong> {{ words }}</td></tr>
+  </table></div>
+
+  <h3 class="sub" id="documents">Documents</h3>
+  <div class="scroll"><table>
+    <tr><th>Document</th><th>Prepared by the system</th><th>Attached file</th></tr>
+    <tr><td>Order document</td><td>-</td><td>{% if order.order_doc %}<a href="{{ url_for('files', name=order.order_doc) }}">Open</a>{% else %}Not attached{% endif %}</td></tr>
+    <tr><td>Invoice</td><td>{% if order.invoice_no %}<a href="{{ url_for('invoice', order_id=order.id) }}">{{ order.invoice_no }}</a> (due {{ order.due_date }}){% if order.invoice_revision %}<br><small>Revision {{ order.invoice_revision }}, updated {{ order.invoice_revised_at }}</small>{% endif %}{% else %}Prepared automatically when the order is processed{% endif %}</td>
+        <td>{% if order.invoice_doc %}<a href="{{ url_for('files', name=order.invoice_doc) }}">Open</a>{% if order.invoice_doc_rev < order.invoice_revision %}<br><small>This copy is of an earlier version of the invoice. Please attach the new one.</small>{% endif %}{% else %}Not attached{% endif %}</td></tr>
+    <tr><td>EFD {% if order.efd_no %}({{ order.efd_no }}){% endif %}</td><td>-</td><td>{% if order.efd_doc %}<a href="{{ url_for('files', name=order.efd_doc) }}">Open</a>{% else %}Not attached{% endif %}</td></tr>
+    <tr><td>Delivery note</td><td>{% if order.delivery_note_no %}<a href="{{ url_for('delivery_note', order_id=order.id) }}">{{ order.delivery_note_no }}</a>{% else %}Prepared automatically when the order is processed{% endif %}</td>
+        <td>{% if order.delivery_note_doc %}<a href="{{ url_for('files', name=order.delivery_note_doc) }}">Open</a>{% else %}Not attached{% endif %}</td></tr>
+    <tr><td>Extra document</td><td>-</td><td>{% if order.extra_doc %}<a href="{{ url_for('files', name=order.extra_doc) }}">Open</a>{% else %}Not attached{% endif %}</td></tr>
+  </table></div>
+  {% if session.role in ('admin', 'ceo', 'delivery') %}
+  <form method="post" enctype="multipart/form-data" class="wide" action="{{ url_for('attach_documents', order_id=order.id) }}">
+    {{ csrf() }}
+    <h3>Attach documents</h3>
+    {% if session.role != 'delivery' %}
+    <label>Stamped Invoice <input type="file" name="invoice_doc"></label>
+    <p><strong>Generated EFD reference:</strong> {{ order.efd_no or 'Generated automatically when invoice and DN numbers are issued' }}</p>
+    <label>Stamped EFD receipt <input type="file" name="efd_doc"></label>
+    {% endif %}
+    <label>Delivery note (signed copy) <input type="file" name="delivery_note_doc"></label>
+    {% if session.role != 'delivery' %}<label>Extra document <input type="file" name="extra_doc"></label>{% endif %}
+    <button class="btn" type="submit">Save documents</button>
+  </form>
+  {% endif %}
+</div></section>
+{% endblock %}

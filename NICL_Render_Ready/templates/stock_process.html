@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Process order - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Process order {{ order.order_no }}</h2>
+  <p>Customer: {{ order.customer }}. Approve each item on its own. Approved goods are taken out of stock automatically, and the invoice is prepared automatically when you save.</p>
+  <form method="post" class="wide">
+    {{ csrf() }}
+    <div class="scroll"><table id="approve-table">
+      <tr><th>S/N</th><th>Photo</th><th>Product</th><th>Ordered</th><th>In stock now</th><th>Approve</th><th>Item status</th><th>Reason if not in full</th></tr>
+      {% for i in items %}{% set s = stock.get(i.product_id) %}{% set avail = s.qty if s else 0 %}
+      <tr data-ordered="{{ i.qty }}" data-stock="{{ avail }}"><td>{{ loop.index }}</td>
+        <td>{% if i.photo %}<img class="product-thumb" src="{{ url_for('files', name=i.photo) }}" alt="{{ i.product_name }}">{% endif %}</td>
+        <td>{{ i.product_name }}</td><td>{{ i.qty }}</td><td>{{ avail }}</td>
+        <td><input class="appr" type="number" name="approve_{{ i.id }}" min="0" max="{{ i.qty }}" value="{{ [i.qty, avail] | min }}"></td>
+        <td class="st"></td>
+        <td><input class="why" type="text" name="reason_{{ i.id }}" placeholder="Why not in full?"></td></tr>{% endfor %}
+    </table></div>
+    <p class="overall">Whole order: <strong id="overall"></strong></p>
+    <button class="btn" type="submit">Approve and update stock</button>
+  </form>
+</div></section>
+<script>
+// Shows the colour of every item and of the whole order while you type. The server checks everything again when you save.
+function refresh() {
+  var full = 0, some = 0, rows = document.querySelectorAll("#approve-table tr[data-ordered]");
+  rows.forEach(function (row) {
+    var ordered = parseInt(row.dataset.ordered), stock = parseInt(row.dataset.stock);
+    var box = row.querySelector(".appr"), why = row.querySelector(".why"), q = parseInt(box.value) || 0;
+    var color = q >= ordered ? "green" : (q > 0 ? "orange" : "red");
+    var text = color === "green" ? "Approved in full" : (color === "orange" ? "Partly approved" : "Not approved");
+    row.querySelector(".st").innerHTML = '<span class="dot ' + color + '"></span>' + text;
+    box.setCustomValidity(q > stock ? "Only " + stock + " in stock" : (q < 0 || q > ordered ? "Between 0 and " + ordered : ""));
+    why.required = q < ordered;
+    if (color === "green") { full++; why.value = ""; }
+    if (q > 0) some++;
+  });
+  var all = rows.length, color = full === all ? "green" : (some > 0 ? "orange" : "red");
+  document.getElementById("overall").innerHTML = '<span class="dot ' + color + '"></span>' + (color === "green" ? "Complete: every item is approved in full" : (color === "orange" ? "Partial: some items are not approved in full" : "None approved"));
+}
+document.querySelectorAll(".appr").forEach(function (b) { b.addEventListener("input", refresh); });
+refresh();
+</script>
+{% endblock %}

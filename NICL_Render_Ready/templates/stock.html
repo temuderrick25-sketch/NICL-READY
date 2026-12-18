@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Stock - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Stock</h2>
+  <p><a class="btn small" href="{{ url_for('stock_analysis') }}">Stock movement &amp; best-selling products</a></p>
+  <p><a class="btn small" href="{{ url_for('stock_categories') }}">Manage product categories</a></p>
+  <h3 class="sub">Add a new product</h3>
+  <form method="post" enctype="multipart/form-data" class="wide">
+    {{ csrf() }}
+    <label>Product name <input type="text" name="name" required></label>
+    <label>Category
+      <select name="category_id"><option value="">No category yet</option>
+        {% for c in cat_options %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}</select></label>
+    <label>Description (shown on the website) <textarea name="description"></textarea></label>
+    <label>Unit (e.g. PCS, PRS, KG) <input type="text" name="unit" value="PCS" maxlength="10"></label>
+    <label>Buying price <input type="number" name="buying_price" min="0" step="0.01" required></label>
+    <label>Selling price <input type="number" name="selling_price" min="0" step="0.01" required></label>
+    <label>Quantity <input type="number" name="qty" min="0" required></label>
+    <label>Low-stock warning level <input type="number" name="limit_qty" min="0" value="0" required><small>Show a warning when stock reaches this quantity or below. Use 0 to disable the warning.</small></label>
+    <label>Product photos (you can choose several; the first one is the main photo) <input type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple></label>
+    <button class="btn" type="submit">Add to stock</button>
+  </form>
+  <h3 class="sub">Products in stock</h3>
+  <div class="scroll"><table>
+    <tr><th>Photo</th><th>Product</th><th>Category</th><th>Buying price</th><th>Selling price</th><th>In stock</th><th>Stock alert</th><th></th></tr>
+    {% for p in products %}<tr>
+      <td>{% if p['photo'] %}<img class="product-thumb" src="{{ url_for('files', name=p['photo']) }}" alt="{{ p['name'] }}">{% endif %}{% if p['photo_count'] > 1 %}<br><small>{{ p['photo_count'] }} photos</small>{% endif %}</td>
+      <td>{{ p['name'] }}</td><td>{{ p['category'] or 'None' }}</td><td>{{ p['buying_price']|money }}</td><td>{{ p['selling_price']|money }}</td><td>{{ p['qty'] }}</td>
+      <td>{% if p['limit_qty'] > 0 and p['qty'] <= p['limit_qty'] %}<strong class="stock-warning" title="Stock is at or below the warning level">⚠ LOW STOCK</strong>{% else %}OK{% endif %}</td>
+      <td><a class="btn small" href="{{ url_for('product_edit', pid=p['id']) }}">Edit / restock</a></td></tr>{% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip %}
+{% block title %}Orders - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Orders</h2>
+  {% if session.role in ('admin', 'ceo') %}<p><a class="btn" href="{{ url_for('order_new') }}">New order</a></p><br>{% endif %}
+  <div class="scroll"><table>
+    <tr><th>S/N</th><th>Order no</th><th>Customer</th><th>Released</th><th>Expected delivery</th><th>Amount incl. 18% VAT</th><th>Status</th></tr>
+    {% for o in orders %}<tr><td>{{ loop.index }}</td><td><a href="{{ url_for('order_detail', order_id=o.id) }}">{{ o.order_no }}</a></td><td>{{ o.customer }}</td>
+      <td>{{ o.release_date }}</td><td>{{ o.expected_date }}</td><td>{{ o.t.total|money }}</td><td>{{ chip(o.color, o.status) }}</td></tr>
+    {% else %}<tr><td colspan="7">No orders yet.</td></tr>{% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

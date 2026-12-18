@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Quotations - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Quotations</h2>
+  <form method="get" class="filters" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:16px 0;">
+    <label>Search quotation / customer / contact / product
+      <input type="search" name="q" value="{{ q }}" placeholder="Search...">
+    </label>
+    <label>Status
+      <select name="status"><option value="">All statuses</option>
+        <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending approval</option>
+        <option value="approved" {% if status == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="old" {% if status == 'old' %}selected{% endif %}>Old</option>
+      </select>
+    </label>
+    <label>From <input type="date" name="date_from" value="{{ date_from }}"></label>
+    <label>To <input type="date" name="date_to" value="{{ date_to }}"></label>
+    <button class="btn" type="submit">Filter</button>
+    <a class="btn secondary" href="{{ url_for('quotes') }}">Clear</a>
+  </form>
+  <div class="scroll"><table>
+    <tr><th>Quotation no</th><th>Date</th><th>Customer</th><th>Products</th><th>Total incl. VAT</th><th>Status</th></tr>
+    {% for q in quotes %}<tr>
+      <td><a href="{{ url_for('quote_detail', qid=q.id) }}">{{ q.quote_no }}</a></td><td>{{ q.created_at[:10] }}</td><td>{{ q.name }}</td><td>{{ q.product }}</td>
+      <td>{{ q.total|tzs }}</td>
+      <td>{% if q.status == 'pending' %}Waiting for CEO approval{% elif q.emailed_at %}Approved and emailed{% else %}Approved, email not sent{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="6">No quotations match these filters.</td></tr>{% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

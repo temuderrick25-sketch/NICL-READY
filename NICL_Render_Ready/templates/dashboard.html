@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ role|replace('_', ' ')|title }} Dashboard - NICL{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<section class="alt">
+  <div class="wrap">
+    <p class="eyebrow">NICL STAFF WORKSPACE</p>
+    <h1>{{ role|replace('_', ' ')|title }} Dashboard</h1>
+    <p class="lead">Welcome, {{ session.user }}. These are the work areas available to your account.</p>
+    <div class="grid dashboard-grid">
+      {% for label, description, endpoint in links %}
+      <a class="card dashboard-card" href="{{ url_for(endpoint) }}">
+        <h3>{{ label }}</h3>
+        <p>{{ description }}</p>
+        <span class="dashboard-open">Open section →</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

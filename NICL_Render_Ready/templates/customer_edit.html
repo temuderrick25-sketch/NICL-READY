@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Edit customer - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Edit customer</h2>
+  <form method="post" class="wide">
+    {{ csrf() }}
+    <label>Name <input type="text" name="name" value="{{ c['name'] }}" required></label>
+    <label>Location <input type="text" name="location" value="{{ c['location'] }}" required></label>
+    <label>Address <input type="text" name="address" value="{{ c['address'] or '' }}"></label>
+    <label>Contact person <input type="text" name="contact_person" value="{{ c['contact_person'] }}" required></label>
+    <label>Contact phone or WhatsApp <input type="text" name="contact_phone" value="{{ c['contact_phone'] }}" required></label>
+    <label>Contact email <input type="email" name="contact_email" value="{{ c['contact_email'] or '' }}"></label>
+    <label>Who earned the client <input type="text" name="earned_by" value="{{ c['earned_by'] }}" required></label>
+    <label>Days to pay after invoice <input type="number" name="credit_days" min="0" max="365" value="{{ c['credit_days'] }}" required></label>
+    <button class="btn" type="submit">Save customer changes</button>
+    <a href="{{ url_for('customers') }}">Cancel</a>
+  </form>
+</div></section>
+{% endblock %}

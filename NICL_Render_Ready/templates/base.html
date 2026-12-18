@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<script>
+/* Runs before the page paints, so there is no light/dark flash. Saved choice wins, otherwise the device setting. */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('nicl-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  var d = document.documentElement;
+  d.setAttribute('data-theme', t);
+  d.classList.add('js');
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Nkonya Investment Company Limited (NICL){% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header><div class="bar">
+  <a class="logo" href="{{ url_for('dashboard') if session.user else url_for('home') }}"><img class="brand-logo" src="{{ url_for('static', filename='img/nicl-logo.jpeg') }}" alt="NICL logo"> NKONYA INVESTMENT CO. LTD</a>
+  <nav>
+    {% block nav %}{% endblock %}
+    {% if session.user %}
+      {% set r = session.role %}
+      <a href="{{ url_for('dashboard') }}">My dashboard</a>
+      {% if r in ('admin', 'ceo') %}<a href="{{ url_for('customers') }}">Customers</a><a href="{{ url_for('orders') }}">Orders</a><a href="{{ url_for('quotes') }}">Quotes</a><a href="{{ url_for('stock') }}">Stock</a><a href="{{ url_for('stock_analysis') }}">Stock analysis</a><a href="{{ url_for('stock_orders') }}">Stock orders</a>{% endif %}
+      {% if r == 'stock_manager' %}<a href="{{ url_for('stock') }}">Stock</a><a href="{{ url_for('stock_analysis') }}">Stock analysis</a><a href="{{ url_for('stock_orders') }}">Orders to process</a>{% endif %}
+      {% if r in ('admin', 'ceo', 'stock_manager') %}<a href="{{ url_for('processing') }}">Processing</a>{% endif %}
+      {% if r in ('admin', 'ceo', 'delivery') %}<a href="{{ url_for('delivery') }}">Delivery</a>{% endif %}
+      {% if r in ('admin', 'ceo') %}<a href="{{ url_for('sales') }}">Sales docs</a><a href="{{ url_for('graphs') }}">Graphs</a>{% endif %}
+      <form class="logout" method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">Log out ({{ session.user }})</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('login') }}">Staff login</a>
+    {% endif %}
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 14.5A8.5 8.5 0 0 1 9.5 3 8.5 8.5 0 1 0 21 14.5z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></g></svg>
+    </button>
+  </nav>
+</div></header>
+<div class="wrap">
+  {% for category, text in get_flashed_messages(with_categories=true, category_filter=['ok', 'error']) %}
+    <p class="flash {{ category }}">{{ text }}</p>
+  {% endfor %}
+</div>
+{% block content %}{% endblock %}
+<footer><div class="wrap">&copy; 2026 Nkonya Investment Company Limited (NICL). All rights reserved.</div></footer>
+<script src="{{ url_for('static', filename='site.js') }}"></script>
+<script src="{{ url_for('static', filename='products.js') }}"></script>
+</body>
+</html>

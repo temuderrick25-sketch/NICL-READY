@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip, csrf %}
+{% block title %}Processing - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Processing</h2>
+  <form method="get" class="filters" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:16px 0;">
+    <label>Search order / customer / invoice / DN / EFD
+      <input type="search" name="q" value="{{ q }}" placeholder="Search...">
+    </label>
+    <label>Stage
+      <select name="status"><option value="">All stages</option>
+        <option value="new" {% if status == 'new' %}selected{% endif %}>New</option>
+        <option value="processed" {% if status == 'processed' %}selected{% endif %}>Processed</option>
+        <option value="confirmed" {% if status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+        <option value="delivered" {% if status == 'delivered' %}selected{% endif %}>Delivered</option>
+      </select>
+    </label>
+    <label>Order completeness
+      <select name="color"><option value="">All</option>
+        <option value="green" {% if color == 'green' %}selected{% endif %}>Complete</option>
+        <option value="orange" {% if color == 'orange' %}selected{% endif %}>Partial</option>
+        <option value="red" {% if color == 'red' %}selected{% endif %}>Untouched / none</option>
+      </select>
+    </label>
+    <button class="btn" type="submit">Filter</button>
+    <a class="btn secondary" href="{{ url_for('processing') }}">Clear</a>
+  </form>
+  <div class="grid">
+    <div class="card"><h3><span class="dot green"></span>Complete</h3><p class="big">{{ counts.green }}</p></div>
+    <div class="card"><h3><span class="dot orange"></span>Partial</h3><p class="big">{{ counts.orange }}</p></div>
+    <div class="card"><h3><span class="dot red"></span>Untouched or none supplied</h3><p class="big">{{ counts.red }}</p></div>
+  </div>
+  <h3 class="sub">Order analysis</h3>
+  <div class="scroll"><table class="wideTable">
+    <tr><th>S/N</th><th>Customer</th><th>Contact person</th><th>Order no</th><th>Items (approved / ordered)</th><th>Whole order</th>
+        <th>Invoice</th><th>Delivery note</th><th>EFD</th><th>Amount incl. 18% VAT</th><th>Action</th></tr>
+    {% for r in rows %}<tr>
+      <td>{{ loop.index }}</td><td>{{ r.customer }}</td><td>{{ r.contact_person }}<br>{{ r.contact_phone or r.cust_phone }}<br>{{ r.contact_email or r.cust_email }}</td>
+      <td><a href="{{ url_for('order_detail', order_id=r.id) }}">{{ r.order_no }}</a>{% if r.parent_no %}<br><small>Second invoice for {{ r.parent_no }}</small>{% endif %}{% if r.order_doc %}<br><a href="{{ url_for('files', name=r.order_doc) }}">Order document</a>{% endif %}</td>
+      <td>{% for i in r.lines %}<div class="item-line">{% if i.photo %}<img class="product-thumb tiny" src="{{ url_for('files', name=i.photo) }}" alt="">{% endif %}<span class="dot {{ i.color }}"></span>{{ i.product_name }}: {{ i.approved_qty + i.extra_qty }}/{{ i.qty }}{% if i.extra_qty %} <small>({{ i.extra_qty }} in a later invoice)</small>{% endif %}{% if i.reason %}<br><small>{{ i.reason }}</small>{% endif %}</div>{% endfor %}</td>
+      <td>{{ chip(r.color, r.status) }}</td>
+      <td>{% if r.invoice_no %}<a href="{{ url_for('invoice', order_id=r.id) }}">{{ r.invoice_no }}</a>{% if r.invoice_revision %}<br><small>revision {{ r.invoice_revision }}</small>{% endif %}{% endif %}{% if r.invoice_doc %}<br><a href="{{ url_for('files', name=r.invoice_doc) }}">Attached copy</a>{% endif %}</td>
+      <td>{% if r.delivery_note_no %}<a href="{{ url_for('delivery_note', order_id=r.id) }}">{{ r.delivery_note_no }}</a>{% endif %}{% if r.delivery_note_doc %}<br><a href="{{ url_for('files', name=r.delivery_note_doc) }}">Attached copy</a>{% endif %}</td>
+      <td>{{ r.efd_no or '' }}{% if r.efd_doc %}<br><a href="{{ url_for('files', name=r.efd_doc) }}">Attached</a>{% endif %}</td>
+      <td>{{ r.t.total|money }}</td>
+      <td>{% if r.status != 'new' and r.color != 'green' and session.role in ('stock_manager', 'ceo') %}<a class="btn small" href="{{ url_for('order_complete', order_id=r.id) }}">Edit / complete order</a><br>{% endif %}
+        {% if r.status == 'processed' and r.goods != '-' and session.role in ('admin', 'ceo') %}
+        <details class="attach"><summary class="btn small">Attach documents and confirm</summary>
+        <form class="stacked" method="post" enctype="multipart/form-data" action="{{ url_for('confirm', order_id=r.id) }}">{{ csrf() }}
+          <p><strong>Generated EFD reference:</strong> {{ r.efd_no or 'Created automatically when invoice and DN numbers are issued' }}</p>
+          <label>Stamped Invoice <input type="file" name="invoice_doc" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"></label>
+          <label>Stamped EFD receipt <input type="file" name="efd_doc" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"></label>
+          <label>Other supporting documents <input type="file" name="extra_doc" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"></label>
+          <button class="btn small">Confirm for delivery</button></form></details>
+        {% elif r.status == 'processed' and r.goods == '-' %}Nothing to deliver
+        {% elif r.status == 'new' %}Waiting for stock manager
+        {% elif r.status == 'processed' %}Waiting for confirmation
+        {% else %}{{ r.status|capitalize }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="11">No orders yet.</td></tr>{% endfor %}
+  </table></div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Graphs - NICL{% endblock %}
+{% block content %}
+<section><div class="wrap">
+  <h2>Profit and loss</h2>
+  <p class="lead">Profit is the selling price minus the buying price of delivered goods, before VAT. Green bars are profit and red bars below the line are loss.</p>
+  <p>Year: {% for y in years %}<a class="btn small {{ '' if y == year else 'ghost2' }}" href="{{ url_for('graphs', year=y) }}">{{ y }}</a> {% endfor %}</p>
+  <h3 class="sub">Monthly trend, {{ year }}</h3>
+  {{ month_chart }}
+  <div class="scroll"><table>
+    <tr><th>Month</th><th>Sales</th><th>Cost</th><th>Profit or loss</th><th>Change from last month</th></tr>
+    {% for m in monthly %}<tr><td>{{ m.name }}</td><td>{{ m.revenue|money }}</td><td>{{ m.cost|money }}</td><td>{{ m.profit|money }}</td>
+      <td>{% if m.change is none %}-{% else %}{{ m.change|money }}{% endif %}</td></tr>{% endfor %}
+  </table></div>
+  <h3 class="sub">Yearly analysis</h3>
+  {{ year_chart }}
+  <div class="scroll"><table>
+    <tr><th>Year</th><th>Sales</th><th>Cost</th><th>Profit or loss</th></tr>
+    {% for y in yearly %}<tr><td>{{ y.year }}</td><td>{{ y.revenue|money }}</td><td>{{ y.cost|money }}</td><td>{{ y.profit|money }}</td></tr>{% endfor %}
+  </table></div>
+  <h3 class="sub">Comments to start {{ year + 1 }}</h3>
+  <form method="post" action="{{ url_for('comment') }}">
+    {{ csrf() }}<input type="hidden" name="year" value="{{ year }}">
+    <label>Write a note about {{ year }} that the next year should start from <textarea name="text" required></textarea></label>
+    <button class="btn" type="submit">Save comment</button>
+  </form>
+  {% for c in comments %}<div class="card"><p>{{ c['text'] }}</p><p class="where">{{ c['author'] }}, {{ c['created_at'] }}</p></div><br>{% endfor %}
+</div></section>
+{% endblock %}

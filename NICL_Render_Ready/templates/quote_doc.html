@@ -1,0 +1,70 @@
+{# The quotation itself. Inline styles on purpose, so it looks the same on the page and inside an email. #}
+<div style="background:#ffffff;color:#111111;font-family:Arial,Helvetica,sans-serif;font-size:14px;max-width:760px;border:1px solid #999;">
+  <table style="width:100%;border-collapse:collapse;">
+    <tr>
+      <td style="background:#0b2a55;color:#ffffff;padding:14px 16px;font-size:22px;font-weight:bold;">{{ company.name }}</td>
+      <td style="background:#0b2a55;color:#ffd24a;padding:14px 16px;text-align:right;font-size:13px;">DATE &nbsp; <strong style="font-size:15px;">{{ shown_date }}</strong></td>
+    </tr>
+    <tr><td colspan="2" style="padding:6px 16px;border-bottom:1px solid #999;font-weight:bold;">{{ company.tagline }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;border-bottom:1px solid #999;">
+    <tr>
+      <td style="padding:6px 16px;"><strong>TIN NO</strong> &nbsp; {{ company.tin }}</td>
+      <td style="padding:6px 16px;text-align:right;"><strong>VRN NO</strong> &nbsp; {{ company.vrn }}</td>
+    </tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;border-bottom:1px solid #999;">
+    <tr>
+      <td style="padding:6px 16px;font-weight:bold;letter-spacing:1px;">PROFORMA &nbsp; INVOICE</td>
+      <td style="padding:6px 16px;text-align:right;"><strong>NO</strong> &nbsp; {{ q.quote_no }}</td>
+    </tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;border-bottom:1px solid #999;">
+    <tr>
+      <td style="padding:10px 16px;vertical-align:top;width:50%;font-size:12px;">
+        <strong>CONTACT INFORMATION</strong><br>{{ company.po_box }}<br>{{ company.city }}<br>
+        Phone: {{ company.phone }}<br>Website: {{ company.website }}<br>Email: {{ company.email }}
+      </td>
+      <td style="padding:10px 16px;vertical-align:top;font-size:13px;">
+        <strong>TO</strong><br>{{ q.name }}<br>{{ q.place }}<br>{{ q.contact }}{% if q.email %}<br>{{ q.email }}{% endif %}
+      </td>
+    </tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;">
+    <tr style="background:#e8edf5;font-size:12px;">
+      <th style="padding:6px;border:1px solid #999;">S/N</th>
+      <th style="padding:6px;border:1px solid #999;text-align:left;">DESCRIPTION</th>
+      <th style="padding:6px;border:1px solid #999;">UNIT</th>
+      <th style="padding:6px;border:1px solid #999;">QUANTITY</th>
+      <th style="padding:6px;border:1px solid #999;text-align:right;">UNIT PRICE</th>
+      <th style="padding:6px;border:1px solid #999;text-align:right;">AMOUNT (TSHS)</th>
+    </tr>
+    {% for i in items %}
+    <tr>
+      <td style="padding:6px;border:1px solid #999;text-align:center;">{{ loop.index }}</td>
+      <td style="padding:6px;border:1px solid #999;">{{ i.product }}</td>
+      <td style="padding:6px;border:1px solid #999;text-align:center;">{{ i.unit }}</td>
+      <td style="padding:6px;border:1px solid #999;text-align:center;">{{ i.qty }}</td>
+      <td style="padding:6px;border:1px solid #999;text-align:right;">{{ i.unit_price|tzs }}</td>
+      <td style="padding:6px;border:1px solid #999;text-align:right;">{{ (i.qty * i.unit_price)|tzs }}</td>
+    </tr>
+    {% endfor %}
+    <tr>
+      <td colspan="4" rowspan="3" style="padding:10px;border:1px solid #999;text-align:center;font-weight:bold;vertical-align:middle;">{{ words }}</td>
+      <td style="padding:6px;border:1px solid #999;font-weight:bold;font-size:12px;">SUBTOTAL</td>
+      <td style="padding:6px;border:1px solid #999;text-align:right;">{{ t.subtotal|tzs }}</td>
+    </tr>
+    <tr>
+      <td style="padding:6px;border:1px solid #999;font-weight:bold;font-size:12px;">VAT ({{ vat }}%)</td>
+      <td style="padding:6px;border:1px solid #999;text-align:right;">{{ t.vat|tzs }}</td>
+    </tr>
+    <tr>
+      <td style="padding:6px;border:1px solid #999;font-weight:bold;font-size:12px;">GRAND TOTAL</td>
+      <td style="padding:6px;border:1px solid #999;text-align:right;font-weight:bold;">{{ t.total|tzs }}</td>
+    </tr>
+  </table>
+  <div style="padding:12px 16px;">
+    <strong style="font-size:15px;">TERMS &amp; CONDITIONS:</strong>
+    <ol style="margin:6px 0 0 18px;padding:0;">{% for line in terms %}<li style="margin-bottom:4px;">{{ line }}</li>{% endfor %}</ol>
+  </div>
+</div>
